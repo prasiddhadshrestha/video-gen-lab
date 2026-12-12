@@ -16,7 +16,22 @@
 
 ## Experiment Log
 
-- [ ] Baseline `Wan2.1-T2V-1.3B` (seed 42, 35 steps, 480x832) — *initial baseline observed: subject morphing & sky artifacts*
-- [ ] `01_t2v_vs_i2v_ablation` sweep (steps 20/35/50, CFG 4.0/6.0/8.0, T2V vs I2V)
+- [x] Baseline `Wan2.1-T2V-1.3B` (seed 42, 35 steps, 480x832) — *initial baseline observed: subject morphing & sky artifacts from `"neon-lit"` prompt*
+- [x] `01_t2v_vs_i2v_ablation` sweep (T2V-1.3B steps 20/35, CFG 6.0/8.0 on L4; SDXL + I2V-14B-480P on A100)
 - [ ] `02_wan21_lora_finetune` (10–20 clips, 500–1000 steps)
 - [ ] `03_eval_and_grid_export` side-by-side comparison video
+
+### Notebook 01 Measured Telemetry (`ablation_metrics.json`)
+
+| Track | Steps | CFG | Seed | Latency (s) | Peak VRAM (GB) | Memory Mode | File |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| `T2V-1.3B` | 20 | 6.0 | 42 | 302.33 | 10.71 | `cpu_offload (22.0 GB)` | `t2v_1.3b_s20_cfg6.0_seed42.mp4` |
+| `T2V-1.3B` | 35 | 6.0 | 42 | 491.54 | 10.74 | `cpu_offload (22.0 GB)` | `t2v_1.3b_s35_cfg6.0_seed42.mp4` |
+| `T2V-1.3B` | 35 | 8.0 | 42 | 491.16 | 10.74 | `cpu_offload (22.0 GB)` | `t2v_1.3b_s35_cfg8.0_seed42.mp4` |
+| `I2V-14B-480P` | 35 | 5.0 | 42 | 664.68 | 34.60 | `cpu_offload` (A100) | `i2v_14b_s35_cfg5.0_seed42.mp4` |
+
+### Notebook 01 Empirical Findings
+
+1. **System RAM Cliff (`53.0 GB` on L4):** Even with `enable_model_cpu_offload()`, loading `Wan2.1-I2V-14B-480P` (`bfloat16` transformer shards + `float32` VAE + `float32` CLIPVisionModel) OOM-killed the L4 kernel at shard `8/14` (`53 GB` System RAM limit). Running on A100 High-RAM succeeded and still peaked at **`34.60 GB` GPU VRAM**.
+2. **Step vs. CFG Cost:** Scaling `T2V-1.3B` from `20 → 35` steps increased latency linearly (`302.3s → 491.5s`), while increasing `guidance_scale` from `6.0 → 8.0` added **zero** latency or VRAM overhead (`491.5s` vs `491.2s`).
+3. **H1 Partially Refuted (Keyframe Bottleneck):** Running SDXL below its native 1024px training resolution (`512x896`) produced a low-detail single concept car (`keyframe_sdxl.png`). `Wan2.1-I2V-14B` produced dramatically better overtake motion and camera physics than `T2V-1.3B`, **but** inherited the missing second car from the weak keyframe. I2V decoupling only wins when the keyframe is generated at native resolution (e.g., SDXL `768x1344` or Flux).
