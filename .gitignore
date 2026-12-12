@@ -1,0 +1,20 @@
+# Video outputs & large model artifacts
+*.mp4
+*.mov
+*.avi
+*.webm
+*.safetensors
+*.pth
+*.pt
+*.bin
+*.ckpt
+
+# Colab / Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.env
+checkpoints/
+outputs/
+datasets/
+musubi-tuner/
