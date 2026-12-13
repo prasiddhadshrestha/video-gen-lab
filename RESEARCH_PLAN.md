@@ -54,3 +54,11 @@
 | `Disentangled LoRA E6 (Coastal)` | **0.9796** | 1.729 | **0.962** | Smoothest temporal consistency; black car flipped rear-chase while yellow Lambo held front-3/4 |
 | `Entangled LoRA E6 (Tunnel)` | 0.9710 | 1.548 | 0.518 | **Backwards Porsche bug:** Porsche faces camera, Ferrari faces away |
 | `Disentangled LoRA E6 (Tunnel)` | 0.9648 | **2.336** | 1.203 | **Bug fixed:** Both Porsche & Ferrari drive away cleanly into tunnel (+51% motion) |
+
+### Notebook 05 Measured Results (`Wan2.1-VACE-1.3B`, Frame-0 Locked to `768x1344` SDXL Keyframe)
+
+* **Goal:** Hold model size constant at `1.3B` and combine native-res Frame-0 keyframe conditioning with the 12-clip *NFS/Asphalt* LoRA (`adapter_weights=0.6`), compared directly against `I2V (14B)` on the identical `keyframe_sdxl_768x1344.png` (`seed=42`).
+* **Visual Verdict (`vace_vs_i2v14b_grid.mp4`):**
+  * **`I2V (14B)`:** Highest geometric fidelity; holds the front-3/4 tracking angle steady as the coastal cliff & ocean cove reveal behind.
+  * **`VACE Base (1.3B)`:** Sweeps to a front-on hero angle with the yellow car pulling ahead, with minor `1.3B` front-fascia drift by frame 40–79.
+  * **`VACE 1.3B + LoRA E6 (0.6)`:** Preserves the sharp Frame-0 keyframe, then executes a full **180° sweeping orbit** (`00:02`) into a **rear-chase pursuit cam** (`00:03–00:04`) chasing the yellow Lambo after the blue supercar—isolating the exact camera-motion prior learned from the 12 *NFS/Asphalt* clips.
