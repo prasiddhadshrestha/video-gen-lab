@@ -84,3 +84,11 @@
 2. **Add Unit Tests (`tests/`):** Add lightweight `pytest` coverage for `scripts/slice_video_clips.py` (interval math / `4k+1` safety), `scripts/make_comparison_grid.py` (FFmpeg filter-graph construction), and `scripts/make_clip_contact_sheet.py`.
 3. **Sync `README.md`:** Update `README.md` to include Notebook 04, the 3 helper scripts in `scripts/`, and a concise summary table of the key findings from `RESEARCH_PLAN.md`.
 4. **Next Technical Frontier (Optional):** Add `05_vace_physics_control.ipynb` using `Wan2.1-VACE` (depth + optical-flow conditioning from a deterministic 3D driving simulator) to enforce rigid-body vehicle physics rather than relying solely on LoRA priors.
+
+---
+
+## 5. Branch Split (`main` vs. `exp/camera-angle-control`)
+
+* **`main` (Original Discovery Story — Intact):** Preserves the original `coastal_comparison_frames.png` (`512x896` sub-native SDXL keyframe middle panel) alongside the Backwards-Porsche Tunnel fix (`tunnel_comparison_frames.png`), matching what is live on `prasi.dev/projects#videogen`.
+* **`exp/camera-angle-control` (Dedicated Camera-Choreography Branch):** Isolates the follow-up experiments (`CAMERA_CONTROL.md`, `768x1344` native SDXL keyframe, `05_vace_keyframe_plus_lora.ipynb`, `vace_comparison_frames.png`, and `vace_vs_i2v14b_grid.mp4` showing `I2V-14B` steady cam vs. `VACE 1.3B + LoRA E6` 180-degree *NFS* rear-chase orbit).
+* **For Downstream Git / Portfolio Agents:** Keep `main` and `exp/camera-angle-control` as separate branches unless explicitly asked to promote `exp/camera-angle-control` onto `prasi.dev` as a second/follow-up showcase card.
