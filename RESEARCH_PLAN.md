@@ -44,3 +44,13 @@
   * **Base + LoRA Epoch 10 (`2m 18s`):** Cleanly separated both cars with a sweeping low-angle chase cam (`00:00 → 00:04`) and zero police/skyscraper bleed, though a side-stripe artifact appeared on the yellow Lambo.
   * **Base + LoRA Epoch 6 (Sweet Spot):** Preserved the clean two-car separation and sweeping chase cam **without** Epoch 10's side-stripe artifact.
   * **Generalization (Unseen Night Tunnel, Epoch 6):** Transferred wet-asphalt reflections, headlight/taillight bloom, and overhead tunnel strip lighting cleanly onto a Porsche 911 + Ferrari prompt (with minor opposite-facing directionality between the two cars).
+
+### Notebook 04 Measured Results (Caption Disentanglement Ablation, `rank=32, alpha=16`)
+
+| Variant | CLIP Temporal Sim | Flow Mean (px/frame) | Flow Jitter | Visual Verdict |
+| :--- | :---: | :---: | :---: | :--- |
+| `Base T2V (Coastal)` | 0.9654 | 3.496 | 1.606 | Conjoined Lambo/roadster fusion |
+| `Entangled LoRA E6 (Coastal)` | 0.9654 | 3.551 | 1.949 | Separated cars, sweeping chase cam, clean yellow |
+| `Disentangled LoRA E6 (Coastal)` | **0.9796** | 1.729 | **0.962** | Smoothest temporal consistency; black car flipped rear-chase while yellow Lambo held front-3/4 |
+| `Entangled LoRA E6 (Tunnel)` | 0.9710 | 1.548 | 0.518 | **Backwards Porsche bug:** Porsche faces camera, Ferrari faces away |
+| `Disentangled LoRA E6 (Tunnel)` | 0.9648 | **2.336** | 1.203 | **Bug fixed:** Both Porsche & Ferrari drive away cleanly into tunnel (+51% motion) |
