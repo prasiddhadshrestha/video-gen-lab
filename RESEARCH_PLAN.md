@@ -18,8 +18,8 @@
 
 - [x] Baseline `Wan2.1-T2V-1.3B` (seed 42, 35 steps, 480x832) — *initial baseline observed: subject morphing & sky artifacts from `"neon-lit"` prompt*
 - [x] `01_t2v_vs_i2v_ablation` sweep (T2V-1.3B steps 20/35, CFG 6.0/8.0 on L4; SDXL + I2V-14B-480P on A100)
-- [ ] `02_wan21_lora_finetune` (10–20 clips, 500–1000 steps)
-- [ ] `03_eval_and_grid_export` side-by-side comparison video
+- [x] `02_wan21_lora_finetune` (12 curated cut-free clips, 10 epochs / 120 steps, `--fp8_base`, `7m 05s` on A100)
+- [x] `03_eval_and_grid_export` side-by-side comparison (`Base T2V` vs. `I2V-14B` vs. `LoRA Epoch 10`, plus `Epoch 6` & night-tunnel generalization)
 
 ### Notebook 01 Measured Telemetry (`ablation_metrics.json`)
 
@@ -35,3 +35,12 @@
 1. **System RAM Cliff (`53.0 GB` on L4):** Even with `enable_model_cpu_offload()`, loading `Wan2.1-I2V-14B-480P` (`bfloat16` transformer shards + `float32` VAE + `float32` CLIPVisionModel) OOM-killed the L4 kernel at shard `8/14` (`53 GB` System RAM limit). Running on A100 High-RAM succeeded and still peaked at **`34.60 GB` GPU VRAM**.
 2. **Step vs. CFG Cost:** Scaling `T2V-1.3B` from `20 → 35` steps increased latency linearly (`302.3s → 491.5s`), while increasing `guidance_scale` from `6.0 → 8.0` added **zero** latency or VRAM overhead (`491.5s` vs `491.2s`).
 3. **H1 Partially Refuted (Keyframe Bottleneck):** Running SDXL below its native 1024px training resolution (`512x896`) produced a low-detail single concept car (`keyframe_sdxl.png`). `Wan2.1-I2V-14B` produced dramatically better overtake motion and camera physics than `T2V-1.3B`, **but** inherited the missing second car from the weak keyframe. I2V decoupling only wins when the keyframe is generated at native resolution (e.g., SDXL `768x1344` or Flux).
+
+### Notebook 02 & 03 Measured Results (`LORA_EXPERIMENT_02`)
+
+* **Training (`musubi-tuner`, A100):** `12` curated clips (`832x480`, `target_frames=45`), `rank=16`, `lr=2e-4`, `--fp8_base` → **`120/120` steps in `7m 05s`** (`3.58s/it`, final `avr_loss=0.121`).
+* **Controlled Showdown (`seed=42`, `35` steps, `CFG=6.0`, A100):**
+  * **Base `Wan2.1-T2V-1.3B` (`2m 06s`):** Fused both cars into a single conjoined yellow-Lambo-front / open-roadster-rear vehicle.
+  * **Base + LoRA Epoch 10 (`2m 18s`):** Cleanly separated both cars with a sweeping low-angle chase cam (`00:00 → 00:04`) and zero police/skyscraper bleed, though a side-stripe artifact appeared on the yellow Lambo.
+  * **Base + LoRA Epoch 6 (Sweet Spot):** Preserved the clean two-car separation and sweeping chase cam **without** Epoch 10's side-stripe artifact.
+  * **Generalization (Unseen Night Tunnel, Epoch 6):** Transferred wet-asphalt reflections, headlight/taillight bloom, and overhead tunnel strip lighting cleanly onto a Porsche 911 + Ferrari prompt (with minor opposite-facing directionality between the two cars).
