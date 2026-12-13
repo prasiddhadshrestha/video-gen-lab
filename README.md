@@ -2,6 +2,10 @@
 
 > **I fine-tuned Wan2.1 on 12 car clips and accidentally taught it to render a backwards-driving Porsche. Relabeling camera directions in the text captions fixed the physics (+51% optical flow) without changing a single pixel of training video.**
 
+[![CI](https://github.com/prasiddhadshrestha/video-gen-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/prasiddhadshrestha/video-gen-lab/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+**Live Comparison:** [`prasi.dev/projects#videogen`](https://prasi.dev/projects#videogen)
+
 Empirical Colab `L4` / `A100` lab for text-to-video (`Wan2.1-T2V-1.3B`), image-to-video (`Wan2.1-I2V-14B-480P`), and `musubi-tuner` video LoRA fine-tuning.
 
 ![Entangled vs Disentangled LoRA E6 Comparison Frames](docs/assets/tunnel_comparison_frames.png)
