@@ -8,6 +8,10 @@
 
 Empirical Colab `L4` / `A100` lab for text-to-video (`Wan2.1-T2V-1.3B`), image-to-video (`Wan2.1-I2V-14B-480P`), and `musubi-tuner` video LoRA fine-tuning.
 
+![Coastal Lamborghini Base vs I2V vs LoRA E6 Frames](docs/assets/coastal_comparison_frames.png)
+
+*Coastal (`seed=42`, `35` steps): `Base T2V` fuses two cars into one conjoined vehicle; `LoRA E6` separates both cars cleanly with a sweeping chase camera.*
+
 ![Entangled vs Disentangled LoRA E6 Comparison Frames](docs/assets/tunnel_comparison_frames.png)
 
 *Frames `0`, `40`, and `79` (`seed=42`, `35` steps, `CFG=6.0`): `Entangled LoRA E6` renders one car facing the camera in a rear-chase tunnel prompt; `Disentangled LoRA E6` fixes both vehicles to drive forward.*
