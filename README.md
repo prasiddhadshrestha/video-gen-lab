@@ -1,31 +1,73 @@
 # video-gen-lab
 
-Colab-native empirical lab for raw text-to-video, image-to-video, and video LoRA fine-tuning (**Wan 2.1**) within L4/A100 VRAM constraints.
+> **I fine-tuned Wan2.1 on 12 car clips and accidentally taught it to render a backwards-driving Porsche. Relabeling camera directions in the text captions fixed the physics (+51% optical flow) without changing a single pixel of training video.**
 
-## Motivation
+Empirical Colab `L4` / `A100` lab for text-to-video (`Wan2.1-T2V-1.3B`), image-to-video (`Wan2.1-I2V-14B-480P`), and `musubi-tuner` video LoRA fine-tuning.
 
-Raw 1.3B text-to-video (`Wan2.1-T2V-1.3B`) often exhibits multi-subject morphing, phantom background artifacts, and locked camera motion when prompted with complex scenes from scratch. This lab isolates and measures three levers to fix that:
+![Entangled vs Disentangled LoRA E6 Comparison Frames](docs/assets/tunnel_comparison_frames.png)
 
-1. **Composition Decoupling (`01_t2v_vs_i2v_ablation.ipynb`):** Compare raw T2V against **Keyframe → Image-to-Video (`Wan2.1-I2V`)** on identical prompts and seeds, logging peak VRAM (`torch.cuda.max_memory_allocated()`) and wall-clock latency.
-2. **Targeted Video LoRA Fine-Tuning (`02_wan21_lora_finetune.ipynb`):** Prepare a 10–20 clip dataset (normalized to 480p / 16 fps + trigger-word captions), pre-cache latents/text embeddings, and train a `Wan2.1` LoRA using `musubi-tuner` with `--fp8_base` and `--gradient_checkpointing`.
-3. **Controlled Evaluation & Side-by-Side Export (`03_eval_and_grid_export.ipynb`):** Run identical seeds across Base T2V, I2V, and Base + LoRA, then render a labeled `ffmpeg` comparison grid and JSON metrics summary.
+*Frames `0`, `40`, and `79` (`seed=42`, `35` steps, `CFG=6.0`): `Entangled LoRA E6` renders one car facing the camera in a rear-chase tunnel prompt; `Disentangled LoRA E6` fixes both vehicles to drive forward.*
+
+---
+
+## What Actually Surprised Me (First Principles)
+
+1. **Uniform captions caused a backwards Porsche:** The 12 training clips were skewed `8:2` (front-facing rolling shots vs. rear-chase tracking shots), and all 12 shared one generic caption (`vgl_style, dynamic cinematic motion...`). On multi-car prompts, the LoRA averaged both camera angles together and rendered one car forward and one backwards. Splitting captions into explicit `front-facing rolling shot` vs. `rear-chase tracking shot` tags fixed the bug without touching a single pixel of video (`+51%` mean optical flow in Tunnel: `1.548 -> 2.336 px/frame`, and `0.9796` CLIP temporal similarity in Coastal).
+2. **Finishing diffusion did not mean surviving VRAM (`21.35 / 22.03 GiB` OOM):** `Wan2.1-T2V-1.3B` completed all `35` denoising steps on L4 and then crashed inside `AutoencoderKLWan.decode`. Diffusion denoises tiny compressed latents; at the end, the 3D VAE expands `81` frames into `480x832` `float32` pixels. Leaving the DiT + text encoder in VRAM tipped L4 over the edge; `pipe.enable_model_cpu_offload()` cleared it.
+3. **`3.0s @ 16fps` (`48` frames) got silently skipped:** A 3D temporal VAE compresses 4-frame chunks plus 1 anchor frame, so every valid clip length must equal `4k + 1` (`45` or `49`). `48` failed the dataloader filter silently until `target_frames` was lowered to `[45]`.
+4. **Epoch 6 beat Epoch 10:** On 12 clips (`120` steps), Epoch 10 overfit a white/yellow racing-stripe artifact onto the Lamborghini, whereas Epoch 6 kept clean paint and motion.
+
+---
+
+## Verified Telemetry (`results/`)
+
+### Phase 1: Base Inference & Memory Scaling (`seed=42`, `81` frames @ `480x832`)
+| Track | Steps | CFG | Latency (s) | Peak VRAM (GB) | Memory Mode |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `T2V-1.3B` | 20 | 6.0 | `302.33` | `10.71` | `cpu_offload` (L4 22.0 GB) |
+| `T2V-1.3B` | 35 | 6.0 | `491.54` | `10.74` | `cpu_offload` (L4 22.0 GB) |
+| `T2V-1.3B` | 35 | 8.0 | `491.16` | `10.74` | `cpu_offload` (L4 22.0 GB) |
+| `I2V-14B-480P` | 35 | 5.0 | `664.68` | `34.60` | `cpu_offload` (A100 40 GB) |
+
+### Phase 2 & 3: Entangled vs. Disentangled LoRA (`seed=42`, `35` steps, `CFG=6.0`)
+| Variant | CLIP Temporal Sim | Flow Mean (px/frame) | Flow Jitter | Key Observation |
+| :--- | :---: | :---: | :---: | :--- |
+| `Base T2V (Coastal)` | `0.9654` | `3.496` | `1.606` | Fused two cars into one conjoined vehicle |
+| `Entangled LoRA E6 (Coastal)` | `0.9654` | `3.551` | `1.949` | Cleanly separated cars + sweeping chase cam |
+| `Disentangled LoRA E6 (Coastal)` | **`0.9796`** | `1.729` | **`0.962`** | Highest temporal coherence, half the jitter |
+| `Entangled LoRA E6 (Tunnel)` | `0.9710` | `1.548` | `0.518` | Backwards Porsche bug (one car faces camera) |
+| `Disentangled LoRA E6 (Tunnel)` | `0.9648` | **`2.336`** | `1.203` | Bug fixed: both cars drive forward (`+51%` flow) |
+
+---
 
 ## Repository Structure
 
 ```text
 video-gen-lab/
 ├── notebooks/
-│   ├── 01_t2v_vs_i2v_ablation.ipynb     # T2V vs I2V + CFG/step sweep
-│   ├── 02_wan21_lora_finetune.ipynb     # Dataset prep, latent caching, LoRA training
-│   └── 03_eval_and_grid_export.ipynb    # Base vs I2V vs LoRA evaluation & grid
+│   ├── 01_t2v_vs_i2v_ablation.ipynb       # T2V-1.3B vs SDXL + I2V-14B step/CFG sweep
+│   ├── 02_wan21_lora_finetune.ipynb       # Clip normalization, latent/T5 cache, LoRA train
+│   ├── 03_eval_and_grid_export.ipynb      # Seed-matched Base vs LoRA eval & hstack grid
+│   └── 04_caption_ablation_and_eval.ipynb # Heading-aware caption ablation + CLIP/flow eval
 ├── scripts/
-│   └── make_comparison_grid.py          # FFmpeg hstack + burn-in label utility
-├── RESEARCH_PLAN.md                     # Hypotheses, VRAM budget, & experiment log
-└── README.md
+│   ├── slice_video_clips.py               # Scene-aware cut-free clip slicer (832x480 @ 16fps)
+│   ├── make_clip_contact_sheet.py         # Start/mid/end contact-sheet PNG curation tool
+│   └── make_comparison_grid.py            # FFmpeg hstack + drawtext comparison builder
+├── results/
+│   ├── ablation_metrics.json              # Phase 1 latency & VRAM telemetry
+│   └── eval_metrics_04.json               # Phase 3 CLIP temporal sim & optical flow telemetry
+├── docs/assets/
+│   └── tunnel_comparison_frames.png       # Synthetic frame strip (Frames 0, 40, 79)
+├── tests/
+│   └── test_scripts.py                    # 6 unit tests for slicer, contact sheet & grid CLI
+├── RESEARCH_PLAN.md
+└── LORA_EXPERIMENT_02.md
 ```
 
-## Colab Runtime Notes
+## Quickstart & Data Boundary
 
-* **L4 (22.03 GiB usable VRAM):** Always use `pipe.enable_model_cpu_offload()` on `Wan2.1` so `vae.decode` in `float32` doesn't OOM after diffusion finishes.
-* **A100 (40–80 GB VRAM):** Can keep `pipe.to("cuda")` for inference and run `t2v-1.3B` or `t2v-14B` LoRA training with `--fp8_base`.
-* **Persistence:** All notebooks mount Google Drive (`/content/drive/MyDrive/video_gen_lab`) so checkpoints and `.mp4` renders survive runtime disconnects.
+```bash
+python -m pytest -v  # 6 passed (mocked ffmpeg/ffprobe)
+```
+
+* **Data / IP Boundary:** Raw source video clips and `.safetensors` LoRA weights are excluded via `.gitignore` and absent from git history. Only the pipeline scripts, notebooks, JSON telemetry, and synthetic model comparison frames are published.

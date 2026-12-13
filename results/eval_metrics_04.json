@@ -1,0 +1,32 @@
+[
+  {
+    "variant": "Base T2V (Coastal)",
+    "clip_temporal_sim": 0.9654,
+    "flow_mean_px": 3.496,
+    "flow_jitter": 1.606
+  },
+  {
+    "variant": "Entangled LoRA E6 (Coastal)",
+    "clip_temporal_sim": 0.9654,
+    "flow_mean_px": 3.551,
+    "flow_jitter": 1.949
+  },
+  {
+    "variant": "Disentangled LoRA E6 (Coastal)",
+    "clip_temporal_sim": 0.9796,
+    "flow_mean_px": 1.729,
+    "flow_jitter": 0.962
+  },
+  {
+    "variant": "Entangled LoRA E6 (Tunnel)",
+    "clip_temporal_sim": 0.971,
+    "flow_mean_px": 1.548,
+    "flow_jitter": 0.518
+  },
+  {
+    "variant": "Disentangled LoRA E6 (Tunnel)",
+    "clip_temporal_sim": 0.9648,
+    "flow_mean_px": 2.336,
+    "flow_jitter": 1.203
+  }
+]
