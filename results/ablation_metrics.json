@@ -38,5 +38,45 @@
     "peak_vram_gb": 34.6,
     "memory_mode": "cpu_offload",
     "file": "i2v_14b_s35_cfg5.0_seed42.mp4"
+  },
+  {
+    "track": "T2V-1.3B",
+    "steps": 20,
+    "guidance_scale": 6.0,
+    "seed": 42,
+    "latency_s": 76.32,
+    "peak_vram_gb": 21.98,
+    "memory_mode": "cuda_full (79.3 GB)",
+    "file": "t2v_1.3b_s20_cfg6.0_seed42.mp4"
+  },
+  {
+    "track": "T2V-1.3B",
+    "steps": 35,
+    "guidance_scale": 6.0,
+    "seed": 42,
+    "latency_s": 122.53,
+    "peak_vram_gb": 21.98,
+    "memory_mode": "cuda_full (79.3 GB)",
+    "file": "t2v_1.3b_s35_cfg6.0_seed42.mp4"
+  },
+  {
+    "track": "T2V-1.3B",
+    "steps": 35,
+    "guidance_scale": 8.0,
+    "seed": 42,
+    "latency_s": 122.71,
+    "peak_vram_gb": 21.98,
+    "memory_mode": "cuda_full (79.3 GB)",
+    "file": "t2v_1.3b_s35_cfg8.0_seed42.mp4"
+  },
+  {
+    "track": "I2V-14B-480P",
+    "steps": 35,
+    "guidance_scale": 5.0,
+    "seed": 42,
+    "latency_s": 651.42,
+    "peak_vram_gb": 54.94,
+    "memory_mode": "cpu_offload",
+    "file": "i2v_14b_s35_cfg5.0_seed42.mp4"
   }
 ]
